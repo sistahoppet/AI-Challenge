@@ -396,18 +396,21 @@ async function check(browser, host, area) {
   let browser;
   try {
     assert.ok(['chromium', 'firefox', 'webkit'].includes(engine), 'Unknown browser engine');
-    browser = await playwright[engine].launch(
-      engine === 'chromium'
-        ? {
-            executablePath: process.env.CHROME_PATH || undefined,
-            args: [
-              '--enable-unsafe-swiftshader',
-              '--use-angle=swiftshader',
-              '--disable-background-networking'
-            ]
-          }
-        : {}
-    );
+    const headless = process.env.EXPLORER_HEADED !== '1';
+    const launchOptions = { headless };
+    if (engine === 'chromium') {
+      launchOptions.executablePath = process.env.CHROME_PATH || undefined;
+      launchOptions.args = [
+        '--enable-unsafe-swiftshader',
+        '--use-angle=swiftshader',
+        '--disable-background-networking'
+      ];
+    }
+    if (engine === 'firefox' && process.platform === 'linux' && !headless) {
+      // Firefox may block WebGL 2 on virtual displays without a GPU.
+      launchOptions.firefoxUserPrefs = { 'webgl.force-enabled': true };
+    }
+    browser = await playwright[engine].launch(launchOptions);
     const areas = process.argv.slice(2);
     for (const area of areas.length ? areas : [...datasetFiles, 'bundle', 'file-entry'])
       await check(browser, server.url, area);

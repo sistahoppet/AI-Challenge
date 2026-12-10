@@ -46,8 +46,9 @@ jobs:
         run: |
           npx --no-install playwright install --with-deps chromium firefox webkit
           npm run test:browser
-          EXPLORER_BROWSER=firefox npm run test:browser
-          EXPLORER_BROWSER=webkit npm run test:browser
+          # Use a virtual display and Mesa software rendering for WebGL on Linux.
+          EXPLORER_BROWSER=firefox EXPLORER_HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a npm run test:browser
+          EXPLORER_BROWSER=webkit EXPLORER_HEADED=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a npm run test:browser
 
       - name: JS syntax
         run: find js -name '*.js' -print0 | xargs -0 -n1 node --check

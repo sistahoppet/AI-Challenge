@@ -119,7 +119,7 @@ npx --no-install playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-The browser suite uses intercepted service responses. It exercises Vesdre, Ahr, standalone import and direct-file launch. Set `EXPLORER_BROWSER` to `firefox` or `webkit` to run another engine. For example, use `EXPLORER_BROWSER=firefox npm run test:browser` in a POSIX shell, or set `$env:EXPLORER_BROWSER = 'firefox'` before running the npm command in PowerShell. `PYTHON` and `CHROME_PATH` override the test executables. Set `EXPLORER_SCREENSHOTS` to an existing directory to save captures.
+The browser suite uses intercepted service responses. It exercises Vesdre, Ahr, standalone import and direct-file launch. Set `EXPLORER_BROWSER` to `firefox` or `webkit` to run another engine. For example, use `EXPLORER_BROWSER=firefox npm run test:browser` in a POSIX shell, or set `$env:EXPLORER_BROWSER = 'firefox'` before running the npm command in PowerShell. `PYTHON` and `CHROME_PATH` override the test executables. Set `EXPLORER_SCREENSHOTS` to an existing directory to save captures. GitHub Actions runs Firefox and WebKit with `EXPLORER_HEADED=1` under Xvfb so the maps have a WebGL context on the Linux runner.
 
 CI also checks every shipped asset and fails if the standalone bundle is stale. The release workflow advances `live` after a verified push to `main`. See [the workflow](.github/workflows/ci.yml) and [deployment files](deploy/) for release and verification details. The pull timer updates the checked-out assets. Coordinate a serving-process restart when Python backend code changes.
 
