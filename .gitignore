@@ -5,11 +5,42 @@ __pycache__/
 .ruff_cache/
 *:Zone.Identifier
 
-# Local credentials and optional operational inputs
+# Local configuration and credentials
+/.local/
 .env
 .env.*
 !.env.example
+*.env
+.envrc
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+api[-_]keys.*
+credentials.json
+credentials.toml
+credentials.txt
+credentials.yaml
+credentials.yml
+secrets.json
+secrets.toml
+secrets.txt
+secrets.yaml
+secrets.yml
+
+# Private keys and key stores
 *.pem
 *.key
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.ppk
+id_dsa
+id_ecdsa
+id_ed25519
+id_rsa
+
+# Local operational inputs. Keep other private data and exports in .local/.
 data/**/prm.csv
 data/**/shelter_capacity.csv
