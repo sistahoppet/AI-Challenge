@@ -1,41 +1,42 @@
-"""Static checks for CI (no dependencies).
-Usage:  python3 scripts/ci_check.py           -> exit 1 on any error
-Checks: every local js/css file in index.html exists, every js/*.js is loaded by index.html,
-every data/**/*.json|geojson parses, dist/ is up to date with build.py (warning only).
-"""
-import json, pathlib, re, subprocess, sys, tempfile
+"""Validate all browser entry points, shipped datasets and the committed bundle."""
 
-root = pathlib.Path(__file__).resolve().parent.parent
-errors = []
-html = (root / "index.html").read_text(encoding="utf-8")
+import json
+import sys
+from pathlib import Path
 
-refs = set(re.findall(r'(?:src|href)="((?:js|css|data)/[^"#?]+)"', html))
-for r in sorted(refs):
-    if not (root / r).is_file():
-        errors.append(f"index.html: {r} does not exist")
-for js in sorted((root / "js").glob("*.js")):
-    if f"js/{js.name}" not in refs:
-        errors.append(f"js/{js.name} is not loaded by index.html")
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from build import OUTPUT, distribution
 
-data = sorted(p for p in (root / "data").rglob("*") if p.suffix in (".json", ".geojson"))
-for p in data:
+
+def main() -> int:
     try:
-        json.loads(p.read_text(encoding="utf-8"))
-    except (ValueError, UnicodeDecodeError) as e:
-        errors.append(f"{p.relative_to(root)}: invalid JSON ({e})")
+        built = distribution()
+    except ValueError as error:
+        print(f"::error::{error}")
+        return 1
+    assets = set(built.assets)
+    errors = []
+    for folder, suffix in (("js", "*.js"), ("css", "*.css")):
+        for path in (ROOT / folder).rglob(suffix):
+            if path.relative_to(ROOT).as_posix() not in assets:
+                errors.append(f"Unreferenced asset: {path.name}")
+    files = [p for p in (ROOT / "data").rglob("*") if p.suffix in {".json", ".geojson"}]
+    for path in files:
+        try:
+            json.loads(path.read_text(encoding="utf-8"))
+        except (ValueError, UnicodeError) as error:
+            errors.append(f"Invalid JSON in {path.relative_to(ROOT)}: {error}")
+    if not errors and (
+        not (ROOT / OUTPUT).is_file()
+        or (ROOT / OUTPUT).read_text(encoding="utf-8") != built.html
+    ):
+        errors.append("Rebuild the distribution with python build.py")
+    print(f"{len(assets)} local assets and {len(files)} data files checked")
+    for error in errors:
+        print(f"::error::{error}")
+    return int(bool(errors))
 
-# dist/ is committed by hand: warn (GitHub annotation) when it no longer matches the sources
-dist = root / "dist" / "flood-scenario-explorer.html"
-with tempfile.TemporaryDirectory() as tmp:
-    for f in ("index.html", "build.py"):
-        (pathlib.Path(tmp) / f).write_bytes((root / f).read_bytes())
-    for d in ("css", "js"):
-        subprocess.run(["cp", "-r", str(root / d), tmp], check=True)
-    subprocess.run([sys.executable, "build.py"], cwd=tmp, check=True, capture_output=True)
-    if not dist.is_file() or (pathlib.Path(tmp) / "dist" / dist.name).read_bytes() != dist.read_bytes():
-        print("::warning file=dist/flood-scenario-explorer.html::dist/ is out of date: run `python build.py` and commit it")
 
-print(f"{len(refs)} files referenced, {len(data)} data files checked")
-for e in errors:
-    print(f"::error::{e}")
-sys.exit(1 if errors else 0)
+if __name__ == "__main__":
+    raise SystemExit(main())

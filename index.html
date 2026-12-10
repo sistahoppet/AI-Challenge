@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="script-src-attr 'none'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Flood Scenario Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -103,7 +105,7 @@
         <div class="ov stage docstage" id="docStage" hidden>
           <div class="head"><b id="docTitle" style="font-family:var(--f-display);font-size:18px;text-transform:uppercase;letter-spacing:.04em">Report</b><span class="spacer"></span>
             <button class="btn primary sm" id="docPrint">Save as PDF / print</button><button class="btn sm" id="docClose">Back to map</button></div>
-          <iframe id="docFrame" title="Report" style="width:100%;height:100%;border:1px solid var(--line);border-radius:6px;background:#fff"></iframe>
+          <iframe id="docFrame" sandbox="allow-same-origin allow-modals allow-popups allow-popups-to-escape-sandbox" title="Report" style="width:100%;height:100%;border:1px solid var(--line);border-radius:6px;background:#fff"></iframe>
         </div>
         <div class="ov srvload" id="srvLoad" hidden></div>
         <div class="ov stage" id="drillStage" hidden>
@@ -578,40 +580,17 @@
 <div class="srcpop" id="srcPop" hidden role="tooltip"></div>
 
 
-<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="js/utils.js"></script>
-<script src="js/demo-data.js"></script>
-<script src="js/data-loader.js"></script>
-<script src="js/analysis.js"></script>
-<script src="js/map.js"></script>
-<script src="js/water.js"></script>
-<script src="js/details.js"></script>
-<script src="js/evac.js"></script>
-<script src="js/respond.js"></script>
-<script src="js/places.js"></script>
-<script src="js/weather.js"></script>
-<script src="js/forecast.js"></script>
-<script src="js/impact.js"></script>
-<script src="js/response.js"></script>
-<script src="js/scenario.js"></script>
-<script src="js/api.js"></script>
-<script src="js/policy.js"></script>
-<script src="js/server-areas.js"></script>
-<script src="js/player.js"></script>
-<script src="js/camera.js"></script>
-<script src="js/panels.js"></script>
-<script src="js/diagrams.js"></script>
-<script src="js/figures.js"></script>
-<script src="js/framework.js"></script>
-<script src="js/costs.js"></script>
-<script src="js/data-view.js"></script>
-<script src="js/drill.js"></script>
-<script src="js/congestion.js"></script>
-<script src="js/brief.js"></script>
-<script src="js/howto.js"></script>
-<script src="js/report.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/ux.js"></script>
-<script src="js/main.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js" integrity="sha384-nXMl9YiLoSG5KBPTFgvxVuIqQQcqIvo0bFrvoEaGJC6r7IibIzF1S36Zbf/sKBtL" crossorigin="anonymous"></script>
+<!-- explorer-entry:start -->
+<script>
+  if (location.protocol === 'file:') {
+    const standalone = new URL('dist/flood-scenario-explorer.html', location.href);
+    standalone.search = location.search;
+    standalone.hash = location.hash;
+    location.replace(standalone);
+  }
+</script>
+<script type="module" src="js/app/entry.js"></script>
+<!-- explorer-entry:end -->
 </body>
 </html>
