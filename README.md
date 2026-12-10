@@ -1,203 +1,143 @@
 # Flood Scenario Explorer
 
-Browser app for Anna, cross-border crisis coordinator: what would happen if the July 2021 flood came back to the
-Vesdre valley (BE)? Water rising on real streets and buildings, who must leave, which shelters take them, cars
-looking for the next shelter when one is full, the best sequence of actions, and a PDF report after each run.
+A browser-based planning tool for Anna, a cross-border crisis coordinator. Explore mapped flood scenarios for the Vesdre valley in Belgium and the Ahr valley in Germany, simulate evacuation and shelter use, and export a printable report or run data.
 
-European AI Challenge 2026 · Team project.
+European AI Challenge 2026 team project.
 
-## Launch the app yourself
+## Run locally
 
-The app needs a small local web server (so it can read the `data/` folder). Pick one way.
+From the repository root, use Python 3.12 to start the static server. Both shipped study areas are available without installing JavaScript dependencies.
 
-### A. From the WSL / Ubuntu terminal (simplest)
-
-```bash
-cd "/root/ai challenge/flood-scenario-explorer-project"
-python3 scripts/serve.py --port 8000
+```sh
+python scripts/serve.py --bind 127.0.0.1 --port 8000
 ```
 
-(Use this server, not `python3 -m http.server`: it tells the browser to always check for new files and compresses the
-data 10×. With the plain server, Chrome can keep old copies of the code after an update and the app breaks.)
+Open [the explorer](http://127.0.0.1:8000). If your interpreter is named `python3`, use that name in the commands below. The server defaults to loopback, serves known public dataset filenames and compresses the large GeoJSON layers. Its `--help` command lists port, binding and source directory options.
 
-Then open **http://localhost:8000** in Chrome or Edge on Windows. Leave the terminal open; `Ctrl+C` stops it.
-After changing a file, reload the page with **Ctrl+Shift+R**.
+For standalone use, double-click [the committed HTML](dist/flood-scenario-explorer.html) or open `index.html` from disk. It opens the synthetic demo. Choose **Load team data** to import a local grid and optional building and observed-flood layers. The standalone build contains the application JavaScript and CSS. MapLibre and web fonts load from public CDNs. Live features depend on their providers, and study datasets stay in separate files.
 
-### B. From VS Code
+To rebuild the standalone HTML after changing browser source, install the pinned development dependencies with Node.js 22.13 or later and npm.
 
-1. In the WSL terminal: `code "/root/ai challenge/flood-scenario-explorer-project"` (opens the folder in VS Code).
-2. Install the **Live Server** extension.
-3. Right-click `index.html` → **Open with Live Server**. The page reloads by itself when you save a file.
-
-### C. Without a server
-
-Double-click `dist/flood-scenario-explorer.html`. It opens with demo data only: use **Load team data** to pick
-the files in `data/` by hand.
-
-**Needs internet** for the background maps, fonts and the map library (MapLibre). The flood data is local.
-
-## Using it (1 minute)
-
-1. **Guided demo** (top bar) walks through the story in 7 steps. **Explain** opens a menu with what every colour,
-   counter and slider means.
-2. Under the map: set the **flood**, how fast the **water rises**, the **warning** time, how many people **follow**
-   the order, **shelter places**, **speed**, **rescue** capacity, and the 3 choices (order, shelter full, rescue).
-   Every change puts the clock back to 0.
-3. Press **▶** (speed ×0.1 to ×10). Cars drive to shelters; shelter pins fill up and turn red when full; the
-   counters at the top show home / driving / sheltered / upstairs / danger / no place / rescued.
-4. **Click a shelter pin**: the area it serves and why it was chosen. **Double-click the map** twice: safe route A → B.
-5. At the end of the run: **PDF report** (Anna's 4 questions, shelters, towns, best actions, sensitivity, methods,
-   run comparison) and **Data files** (CSV / GeoJSON / JSON). The **Report** button under the map does the same any time.
-6. **Best actions** tests every combination of choices and shows the sequence that leaves the fewest people unsafe.
-7. Policy tab: mayor's decision card, Q2 notes (your desk research, printed in the report), costs.
-
-## Folder map
-
-```
-flood-scenario-explorer-project/
-├── index.html            page layout (header, map, controls, tabs)
-├── css/style.css         colours (variables at the top), fonts, layout
-├── js/                   loaded in this order (see the <script> tags at the end of index.html)
-│   ├── utils.js          helpers: formatting, geometry
-│   ├── demo-data.js      synthetic test data (same format as the real files)
-│   ├── data-loader.js    reads + checks the files, auto-loads data/
-│   ├── analysis.js       exposure, safety zones (one rule, with the reason per cell), water over time
-│   ├── map.js            map, layers, buildings (real outlines, type colours, 3D roofs, water around them), legend
-│   ├── water.js          animated water image; the same water is used for closed streets and routes
-│   ├── details.js        OpenStreetMap streets, people dots, closed streets
-│   ├── evac.js           evacuation plan: groups, car routes, shelters (chosen by the app)
-│   ├── respond.js        Alert tab: share files with emergency services, check a place
-│   ├── places.js         hospitals, schools…; shelter scoring; safe route A → B (double-click)
-│   ├── weather.js        rain records, July 2021 replay, live forecast
-│   ├── impact.js         impact for the mayor
-│   ├── response.js       emergency teams: nearest vs priority dispatch
-│   ├── scenario.js       your own rain → flood size; event clock; alerts
-│   ├── player.js         play / pause / speed (×0.1 → ×10) / loop
-│   ├── camera.js         2D ↔ 3D, zoom, turn, tilt
-│   ├── panels.js         tab contents, 2021 satellite check
-│   ├── diagrams.js, figures.js, framework.js, costs.js   diagrams (PNG / SVG / CSV), costs, Anna's framework
-│   ├── data-view.js      Data tab: every dataset, tables, CSV
-│   ├── drill.js          evacuation over time: cars, shelters filling, next best shelter, best actions, controls bar
-│   ├── brief.js          number sources (click a dotted number), decision card, guided demo
-│   ├── howto.js          30-second "what to do" video (EN / FR / NL / DE)
-│   ├── report.js         PDF report after each run, data files, sensitivity, run comparison
-│   ├── ui.js, ux.js      folding sections, icons, tooltips, map toolbox
-│   └── main.js           start-up
-├── data/                 grid, buildings (+ real outlines), roads, places, towns, 2021 outline, rain
-├── scripts/              how the data/ files were made (see below)
-├── build.py              bundles the code into ONE html file → dist/
-└── dist/                 output of build.py
-├── data/                 put grid.geojson (+ observed_2021, buildings) here
-├── scripts/
-│   ├── colab_export_for_app.py   for the data person (Colab)
-│   └── serve.py          server with gzip (data 21 MB → ~2 MB): python3 scripts/serve.py
-├── build.py              bundles everything into ONE html file
-└── dist/                 output of build.py (the file to submit)
+```sh
+npm ci --ignore-scripts
+python build.py
 ```
 
-## Remake the data files
+Use a checkout outside OneDrive for dependency installation to keep generated dependency files out of cloud sync.
 
-Needs Python with `requests mapbox-vector-tile shapely pyproj` (and the challenge bucket for export_area.py).
+## Use the explorer
 
-| Script | Makes | Source |
-|---|---|---|
-| `scripts/export_area.py` | grid.geojson, buildings.geojson, observed_2021.geojson | EFAS, GHS-POP, GHS-OBAT, Copernicus EMS, DEM (challenge data) |
-| `scripts/export_tiles.py` | places.geojson, roads.geojson | OpenStreetMap via OpenFreeMap tiles |
-| `scripts/export_footprints.py` | buildings_fp.geojson (real building outlines) | OpenStreetMap tiles + GHS-OBAT |
-| `scripts/export_towns.py` | towns.geojson (town and village names) | OpenStreetMap tiles |
-| `scripts/export_weather.py` | weather.json (rain records, July 2021) | Open-Meteo / ERA5 |
+1. Open **Guided demo** for a walkthrough or **Explain** for help with map symbols, counters and controls.
+2. Select a study and flood size, then set the warning, evacuation, shelter and rescue assumptions. Use **Play** or the timeline to see how those assumptions affect the run.
+3. Select a shelter to see its service area. Double-click at two locations to compare a route with the displayed water.
+4. Use **Best actions** to compare the available strategy combinations. Open **Report** for the print-ready results or **Data files** for machine-readable exports.
 
-## Switch area or town
+The area menu also focuses on towns within the current study. The simulation continues to cover the full loaded extent. Press **H** or use **Hide UI** to focus on the map.
 
-- **Town of the loaded area**: the menu next to *TEAM DATA* lists the towns with residents in the water. Choosing one frames it
-  (the rest is dimmed); the simulation still covers the whole valley, because the water comes from upstream.
-- **Another area** (another city in BE / DE / NL): the data team exports the same files into `data/cities/<name>/`
-  (grid, buildings or buildings_fp, observed_2021, places, roads, towns, weather.json) and lists it in `data/cities/index.json`:
+## Configure data and services
 
-```json
-[{"name": "Bad Neuenahr-Ahrweiler (DE)", "dir": "cities/ahrweiler"}]
-```
-
-  It then appears under *Other areas* in the menu (the page reloads with `?area=cities/<name>`).
-
-## All July 2021 areas from the team server
-
-The **📍 Area** menu lists two kinds of areas:
-
-- **Areas with full detail**: the Vesdre and the Ahr, exported to `data/` (buildings, roads, shelters with capacity, towns, rain).
-- **All 19 areas mapped by satellite in July 2021** (Copernicus EMS: 2 BE, 16 DE, 1 NL), straight from the team flood API.
-  Choosing one reloads the page with `?aoi=<code>`, and the app then fetches:
-  1. `POST /flood` on the area code: flood and evacuation model (people flooded or cut off, buildings, roads closed), 3 flood sizes;
-  2. the box of the 1 km cells it returns, then `POST /region` on that box: 100 m cells with EFAS water depth (1-in-10/100/500),
-     GHS-POP residents, ground height and terrain risk, plus hospitals, fire stations, police and shelters (OpenStreetMap);
-  3. the same results go to the Live model tab and the policy advice.
-  When the server cannot run the whole area (bigger than 3000 km², partly outside its study region, or a server error), the app
-  takes the largest box around the most affected 1 km cell that the server accepts (20 → 3 km) and says so ("part", and on the
-  Data sources page).
-  Town names come from the OpenStreetMap labels of the background map inside the area; the area is named after the city or town
-  with most residents in the water. The **Zoom to a town** list shows every town and village, most residents in water first.
-
-**What the server does not send stays empty** (no invented data): building outlines and heights, roads for car routes,
-shelter sizes, town names. So for these areas the car drill has no shelter capacity: use the Vesdre or the Ahr for the full drill.
-
-**For the jury:** the **Data sources** button (next to the area menu) opens a page listing every layer and number of the loaded area,
-its dataset, its limits and where the app gets it, plus the server's results and stated limits for that area. The synthetic demo
-data only builds the map while the real data loads; it is covered and never shown as a result.
-
-## Live model tab (team server)
-
-The tab talks to two public HTTPS APIs on the team server, no Tailscale needed:
-
-- **Flood models** `https://dev.nsrddyn.com/api` ([flood_api](https://github.com/nasrlol/eu-ai-challange)): flood risk, evacuation, timeline,
-  area check, "am I in danger", help a friend, 2021 building damage, model checks.
-- **Policy advisor** `https://dev.nsrddyn.com/policy` ([flood-policy-advisor](https://github.com/nasrlol/flood-policy-advisor)): picks and orders
-  policies from the team catalogue, citing the model numbers. **Run all models + advice** runs sections 2–5 on the chosen area, then asks it.
-  Every answer shows the facts sent, the rules that fired and the model limits; the full catalogue is listed under the button.
-
-Other address: `?api=…&policy=…` in the page URL, or the field in the tab.
-
-## Hide the panels
-
-**Hide UI** (or key **H**) keeps only the map and the play bar. The small **›** tab on the right edge of the map folds the side
-panel; **Controls ▴ / ▾** folds the bar under the map (folded by default on small screens).
-
-## Make the single file
-
-```bash
-python3 build.py
-```
-→ `dist/flood-scenario-explorer.html`.
-
-## CI/CD
-
-- **CI** (`.github/workflows/ci.yml`, every PR and push to `main`): JS syntax (`node --check`), Python compiles,
-  `scripts/ci_check.py` (every `<script>`/css in `index.html` exists, every `js/*.js` is loaded, data JSON parses,
-  warning when `dist/` is out of date), smoke test (`serve.py` serves every asset with 200).
-- **CD**: when CI is green on `main`, the workflow moves branch `live` to that commit. The server (valencia) pulls
-  `live` every minute (`deploy/deploy.sh`, systemd `frontend-deploy.timer`), and the `verify` job waits until
-  https://dev.nsrddyn.com serves the new files. A red `main` never goes live. Roll back: push an older commit to `live`.
-- Server setup (once): `cd ~/fari-flood-simulator/frontend && git fetch origin live && git checkout -B live FETCH_HEAD`, then
-  `sudo cp deploy/frontend-deploy.{service,timer} /etc/systemd/system/ && sudo systemctl enable --now frontend-deploy.timer`.
-  Log: `journalctl -u frontend-deploy`.
-
-## Where to change things
-
-| I want to… | File |
+| Setting | Where to configure it |
 |---|---|
-| colours or fonts | `css/style.css` (top) |
-| safety-zone rule (red / yellow / green) | `js/analysis.js` → `computeZones` |
-| shelter choice (distance, capacity, height…) | `js/places.js` → `shelterCandidates`, `pickShelters` |
-| evacuation model (speeds, rescue, "unsafe") | `js/drill.js` (comments at the top) |
-| report content | `js/report.js` → `openReport` |
-| sliders and choices under the map | `js/drill.js` → `DOCK`, `CHOICES` |
+| Local study datasets | Add the area under `data/cities/<id>/` and register it in [the area index](data/cities/index.json). Use `?area=cities/<id>` to open it directly. The root `data/` directory is the Vesdre. The loader prefers building footprints and falls back to points. |
+| Team API study | Choose an area returned by the team API or open `?aoi=<code>`. The app gets the area envelope from the flood run, then requests grid cells and facilities for that envelope. It labels a partial area when it has to use a smaller box. |
+| Model defaults | Edit [data/params.json](data/params.json) for the served app. The standalone fallback is [the parameter registry](js/config/parameter-registry.js). Keep the value, unit, source and assumption status together. |
+| Gauge and rain sampling | Use `gauge`, `gaugeAt` and optional `rainPoints` in the area registry. The selected area's own grid corners serve as the live sampling fallback when approved catchment points are unavailable. |
+| Service addresses | Set the flood and policy base URLs in **Live model**, or use `?api=…&policy=…` with URL-encoded base URLs. See [the public defaults](js/config/services.js). Use HTTPS for remote services. |
+| Policy provider credentials | Enter credentials in the Live model panel. The remember option keeps a key in browser storage for its exact policy base URL. Otherwise the key is stored for the tab session. Keep credentials out of URLs, repository files, test fixtures and exported reports. |
+| Operational input CSVs | To load approved local capacity or mobility input files, keep `--bind 127.0.0.1` and add `--local-inputs`. See [the data contract](docs/data-formats.md) for filenames, columns and how the app uses them. |
 
-## Data honesty
+The Live model tab can run flood, evacuation, timeline and area checks, then submit their results for policy advice. The separate team service repos describe those backends. [Flood service](https://github.com/nasrlol/eu-ai-challange) · [Policy advisor](https://github.com/nasrlol/flood-policy-advisor)
 
-- Flood sizes come from model hazard maps (EFAS), not forecasts. The water timing is illustrative.
-- Behaviour settings (follow rate, speeds, rescue) are assumptions, marked as such everywhere.
-- "Unsafe" is not a count of casualties.
-- The 2021 satellite outline covers only a small part of this valley: the app says the check is inconclusive.
-- Demo data is synthetic and marked **DEMO DATA**.
+## Architecture
+
+The browser uses ES modules, MapLibre GL JS, SVG and Canvas. Python supplies the static HTTP server, data exporters and build entry point. The build compiles the browser entry's import graph into one script and inlines the CSS for file launch.
+
+```text
+index.html             Page markup and one browser entry
+js/
+  app/                 Startup, session state and feature controls
+  config/              Parameter defaults, depth settings and service configuration
+  data/                Area acquisition, input validation and demo data
+  simulation/          Hydrology, exposure, forecast math, routing and evacuation
+  map/                 MapLibre layers, water imagery, camera and overlays
+  services/            Request, weather, flood, policy and polling clients
+  reports/             Charts, printable reports and tabular exports
+  shared/              Geometry, CSV, storage and formatting
+  ui/                  DOM access and notifications
+backend/               Static HTTP and export pipeline implementation
+scripts/               Serve, build, verification and data export commands
+data/                  Shipped study files and their configuration
+tests/                 Numerical, service, HTTP and browser regressions
+dist/                  Committed standalone build
+```
+
+[The browser entry](js/app/entry.js) binds feature controls before startup selects a dataset. Acquisition and [ingestion](js/data/ingest.js) are separate so a failed import leaves the active simulation usable. Ingestion attaches buildings to cells and computes building counts once. The [application lifecycle](js/app/main.js) resets derived plans, map layers and exposure totals when publishing a dataset. Weather and forecast requests belong to the selected study, so rebuilding a scenario in that same study can retain them.
+
+The renderer and simulation share [flood timing](js/simulation/flood-timing.js) and [depth bands](js/config/depth.js). Report capture temporarily changes the map view, restores it after capture, and publishes into a sandboxed in-app frame. See [methods and limits](REPORT_METHODS_AND_LIMITS.md) for domain assumptions.
+
+## Engineering changes
+
+- Browser code is organized by responsibility. Feature controllers wire the controls and map to independent simulation, data, and service modules.
+- The standalone edition and the served edition share one browser entry and one module graph. The Python server, build command and export tools have separate entry points.
+- Area import and service requests validate input at their boundaries. Saved policy credentials are scoped to one configured service, and optional operational files can be served only on loopback.
+- Automated checks cover numerical results, service failure handling, asset delivery and browser workflows. CI verifies the committed standalone build against its source.
+
+## Extend the project
+
+| Change | Start with | Verify with |
+|---|---|---|
+| A dataset or new input field | [Data contract](docs/data-formats.md), [area reader](js/data/area-files.js), [normalization](js/data/ingest.js) | Import tests and an existing registered area |
+| Flood timing, depth or exposure | [Flood timing](js/simulation/flood-timing.js), [depth settings](js/config/depth.js), [exposure](js/simulation/exposure.js) | Model regressions for both areas and the demo |
+| Shelter eligibility or drill behavior | [Shelter ranking](js/simulation/shelter-candidates.js), [drill model](js/simulation/drill-model.js), [timeline counts](js/simulation/drill-timeline.js) | Numerical and browser evacuation checks |
+| Controls and map presentation | [Application entry](js/app/entry.js), [drill controls](js/app/drill-controls.js), [map annotations](js/map/annotations.js), [stylesheet](css/style.css) | Browser flows and a narrow viewport |
+| Weather, forecast or team API | [Weather location](js/data/weather-location.js), [forecast workflow](js/services/forecast.js), [policy client](js/services/policy-client.js), [job polling](js/services/jobs.js) | Controlled provider and credential-scope fixtures |
+| Reporting, HTTP or Python exports | [Report](js/reports/report.js), [HTTP server](backend/http_server.py), [area export](backend/area_export.py) | Print view, HTTP tests or the synthetic area export |
+
+Put a new calculation in `js/simulation/`, add named imports from its callers, and keep DOM work in the appropriate feature controller. If a new control needs startup wiring, bind it in `js/app/entry.js`. Document input shape, units, ownership and fallback behavior where they affect the caller. Add a regression for the changed behavior and rebuild the standalone file when editing browser code or styles.
+
+## Develop and test
+
+With the Node.js and Python versions above, run these from the root of the checkout.
+
+```sh
+npm ci --ignore-scripts
+npm test
+npm run lint
+npm run typecheck
+npm run format:check
+python build.py
+python scripts/ci_check.py
+python -m unittest discover -s tests -p "test_*.py"
+```
+
+`npm test` runs the numerical and service checks, including regression fingerprints from the original application. The tests calculate results from the existing study files at runtime and compare SHA-256 fingerprints. The Python suite checks the committed bundle, HTTP asset delivery and export contracts. Install `requirements-export.txt` to include the synthetic geospatial export tests. Use `npm run format` to format JavaScript, and install Ruff with `python -m pip install ruff==0.14.6` for the shared Python lint and format rules.
+
+```sh
+ruff check build.py backend scripts tests
+ruff format --check build.py backend scripts tests
+npx --no-install playwright install chromium firefox webkit
+npm run test:browser
+```
+
+The browser suite uses intercepted service responses. It exercises Vesdre, Ahr, standalone import and direct-file launch. Set `EXPLORER_BROWSER` to `firefox` or `webkit` to run another engine. For example, use `EXPLORER_BROWSER=firefox npm run test:browser` in a POSIX shell, or set `$env:EXPLORER_BROWSER = 'firefox'` before running the npm command in PowerShell. `PYTHON` and `CHROME_PATH` override the test executables. Set `EXPLORER_SCREENSHOTS` to an existing directory to save captures.
+
+CI also checks every shipped asset and fails if the standalone bundle is stale. The release workflow advances `live` after a verified push to `main`. See [the workflow](.github/workflows/ci.yml) and [deployment files](deploy/) for release and verification details. The pull timer updates the checked-out assets. Coordinate a serving-process restart when Python backend code changes.
+
+## Regenerate study data
+
+Install the export dependencies with `python -m pip install -r requirements-export.txt`. Run an exporter with `--help` for its study-area options. Write new layers to a scratch directory with `--out`, review the summary and sample geometries, then update the study files. The area exporter accepts `--working-data` and `--dem-dir` to read from a local mirror. The weather exporter uses Python's standard library.
+
+| Command | Output and source |
+|---|---|
+| `scripts/export_area.py` | Grid, building points, observed outline and summary from EFAS, GHS, Copernicus DEM and EMS |
+| `scripts/export_tiles.py` | Places and roads from OpenFreeMap |
+| `scripts/export_footprints.py` | Building footprints from OpenStreetMap tiles with GHS attributes |
+| `scripts/export_towns.py` and `scripts/export_rivers.py` | Town names and waterways from OpenStreetMap tiles |
+| `scripts/export_municipalities.py` | Municipal boundaries from local OSM extracts |
+| `scripts/export_osm.py` | Places and roads from Overpass |
+| `scripts/export_weather.py` | Historical rain replay and, where available, river discharge from Open-Meteo |
+
+In Colab, use a project checkout, install the same requirements and run the export commands from its root.
 
 ## Data credits
 

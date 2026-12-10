@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "lib": [
+      "DOM",
+      "ES2022"
+    ],
+    "target": "ES2022",
+    "types": [],
+    "moduleDetection": "legacy"
+  },
+  "files": [
+    "js/shared/csv.js",
+    "js/services/endpoints.js",
+    "js/data/area-files.js",
+    "js/data/weather-location.js",
+    "js/simulation/exposure.js",
+    "js/config/depth.js",
+    "js/shared/geography.js",
+    "js/services/jobs.js",
+    "js/simulation/flood-timing.js",
+    "js/simulation/routing.js",
+    "js/simulation/weather-alerts.js",
+    "js/simulation/drill-timeline.js"
+  ]
+}

@@ -1,4 +1,15 @@
-# Windows download markers
-*:Zone.Identifier
+# Local development
+node_modules/
 __pycache__/
 *.pyc
+.ruff_cache/
+*:Zone.Identifier
+
+# Local credentials and optional operational inputs
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+data/**/prm.csv
+data/**/shelter_capacity.csv
